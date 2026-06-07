@@ -6,7 +6,7 @@
   **A secure, offline-first personal workspace, project, and task management app.**
   
   [![Flutter Version](https://img.shields.io/badge/Flutter-v3.12.1-blue.svg)](https://flutter.dev)
-  [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+  [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
   [![Release](https://img.shields.io/badge/release-v1.0.0-orange.svg)]()
 </div>
 
@@ -27,16 +27,6 @@ Lexlonnn is a beautifully designed, privacy-focused productivity tool built with
 * 🌙 **Modern UI**: A premium, sleek dark-mode native interface with micro-animations.
 * 💾 **100% Offline & Private**: All data is stored locally on your device using an embedded SQLite database (Drift).
 * 📦 **Encrypted Backups**: Export and import your entire vault and settings as a portable JSON file, protected by biometric authentication.
-
----
-
-## 📸 Screenshots
-
-*(Add your screenshots here!)*
-
-| Workspaces | Secure Vault | Project Details |
-| :---: | :---: | :---: |
-| <img src="" width="250"> | <img src="" width="250"> | <img src="" width="250"> |
 
 ---
 
@@ -104,7 +94,7 @@ Contributions, issues, and feature requests are welcome! Feel free to check the 
 
 ## 📄 License
 
-Distributed under the MIT License. See `LICENSE` for more information.
+Distributed under the GNU General Public License v3.0. See `LICENSE` for more information.
 
 ---
 
