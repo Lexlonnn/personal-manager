@@ -13,7 +13,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final userNameAsync = ref.watch(userProvider);
-    final userName = userNameAsync.valueOrNull ?? 'Lexlonnn';
+    final userName = userNameAsync.value ?? 'Lexlonnn';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

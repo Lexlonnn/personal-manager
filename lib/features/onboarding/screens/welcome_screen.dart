@@ -73,7 +73,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               const SizedBox(height: 32),
               
               Text(
-                'Welcome to Lexlonnn',
+                'Welcome to Lexlonnn\nPersonal Manager',
                 style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: AppColors.primaryText,
