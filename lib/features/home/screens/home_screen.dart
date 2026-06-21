@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/database_provider.dart';
+import '../../../core/providers/service_providers.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/utils/date_utils.dart';
 import '../../../core/widgets/app_card.dart';
@@ -209,22 +210,102 @@ class _DeadlineCard extends StatelessWidget {
                         ),
                       ),
                     const SizedBox(height: 8),
-                    DateChip(date: deadline.deadlineDate),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        DateChip(date: deadline.deadlineDate, hasTime: deadline.hasTime),
+                        if (deadline.hasTime)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: AppColors.cardSurface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: AppColors.mutedText.withValues(alpha: 0.2),
+                              ),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.access_time_rounded,
+                                  size: 14,
+                                  color: AppColors.secondaryText,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  AppDateUtils.formatTime(deadline.deadlineDate),
+                                  style: const TextStyle(
+                                    color: AppColors.secondaryText,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
                   ],
                 ),
               ),
               Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
                     AppDateUtils.daysRemainingText(deadline.deadlineDate),
                     style: TextStyle(
-                      color: AppDateUtils.isOverdue(deadline.deadlineDate)
+                      color: AppDateUtils.isOverdue(deadline.deadlineDate, hasTime: deadline.hasTime)
                           ? AppColors.error
                           : AppColors.primaryAccent,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
+                  if (AppDateUtils.isOverdue(deadline.deadlineDate, hasTime: deadline.hasTime)) ...[
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () async {
+                        final db = ref.read(databaseProvider);
+                        final notifService = ref.read(notificationServiceProvider);
+                        await db.markDeadlineCompleted(deadline.id);
+                        await notifService.cancelDeadlineNotifications(deadline.id);
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: const Padding(
+                        padding: EdgeInsets.all(4.0),
+                        child: Icon(Icons.check_circle_outline_rounded,
+                            size: 20, color: AppColors.mutedText),
+                      ),
+                    ),
+                  ] else if (deadline.hasTime) ...[
+                    const SizedBox(height: 8),
+                    InkWell(
+                      onTap: () async {
+                        if (ctx == null) return;
+                        final notifService = ref.read(notificationServiceProvider);
+                        await notifService.snoozeDeadline(
+                          deadlineId: deadline.id,
+                          projectName: ctx.projectName,
+                          deadlineTitle: deadline.title,
+                          dueDate: deadline.deadlineDate,
+                        );
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Snoozed! You will be reminded 5 mins before.')),
+                          );
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(12),
+                      child: const Padding(
+                        padding: EdgeInsets.all(4.0),
+                        child: Icon(Icons.notifications_paused_rounded,
+                            size: 20, color: AppColors.mutedText),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ],

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/services/encryption_service.dart';
 import 'core/services/notification_service.dart';
 
 Future<void> main() async {
@@ -26,6 +27,9 @@ Future<void> main() async {
 
   // Initialize notification service
   await NotificationService.instance.initialize();
+  
+  // Initialize encryption service
+  await EncryptionService.instance.initialize();
 
   // Check onboarding status
   final prefs = await SharedPreferences.getInstance();

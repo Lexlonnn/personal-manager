@@ -109,41 +109,37 @@ class BackupService {
     // Clear existing data
     await _db.clearAllData();
 
-    // Restore workspaces
-    final workspaces = data['workspaces'] as List<dynamic>? ?? [];
-    for (final w in workspaces) {
-      await _db.insertWorkspace(_mapToWorkspaceCompanion(w as Map<String, dynamic>));
-    }
+    await _db.batch((batch) {
+      // Restore workspaces
+      final workspaces = data['workspaces'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.workspaces, workspaces.map((w) => _mapToWorkspaceCompanion(w as Map<String, dynamic>)));
 
-    // Restore projects
-    final projects = data['projects'] as List<dynamic>? ?? [];
-    for (final p in projects) {
-      await _db.insertProject(_mapToProjectCompanion(p as Map<String, dynamic>));
-    }
+      // Restore projects
+      final projects = data['projects'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.projects, projects.map((p) => _mapToProjectCompanion(p as Map<String, dynamic>)));
 
-    // Restore tasks
-    final tasks = data['tasks'] as List<dynamic>? ?? [];
-    for (final t in tasks) {
-      await _db.insertTask(_mapToTaskCompanion(t as Map<String, dynamic>));
-    }
+      // Restore tasks
+      final tasks = data['tasks'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.tasks, tasks.map((t) => _mapToTaskCompanion(t as Map<String, dynamic>)));
 
-    // Restore deadlines
-    final deadlines = data['deadlines'] as List<dynamic>? ?? [];
-    for (final d in deadlines) {
-      await _db.insertDeadline(_mapToDeadlineCompanion(d as Map<String, dynamic>));
-    }
+      // Restore deadlines
+      final deadlines = data['deadlines'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.deadlines, deadlines.map((d) => _mapToDeadlineCompanion(d as Map<String, dynamic>)));
 
-    // Restore notes
-    final notes = data['notes'] as List<dynamic>? ?? [];
-    for (final n in notes) {
-      await _db.insertNote(_mapToNoteCompanion(n as Map<String, dynamic>));
-    }
+      // Restore notes
+      final notes = data['notes'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.notes, notes.map((n) => _mapToNoteCompanion(n as Map<String, dynamic>)));
 
-    // Restore inbox items
-    final inboxItems = data['inboxItems'] as List<dynamic>? ?? [];
-    for (final i in inboxItems) {
-      await _db.insertInboxItem(_mapToInboxItemCompanion(i as Map<String, dynamic>));
-    }
+      // Restore inbox items
+      final inboxItems = data['inboxItems'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.inboxItems, inboxItems.map((i) => _mapToInboxItemCompanion(i as Map<String, dynamic>)));
+    });
 
     // Restore settings
     final settings = data['settings'] as Map<String, dynamic>?;
@@ -207,6 +203,8 @@ class BackupService {
         'title': d.title,
         'description': d.description,
         'deadlineDate': d.deadlineDate.toIso8601String(),
+        'hasTime': d.hasTime,
+        'isCompleted': d.isCompleted,
         'createdAt': d.createdAt.toIso8601String(),
       };
 
@@ -277,6 +275,8 @@ class BackupService {
         title: Value(m['title'] as String),
         description: Value(m['description'] as String? ?? ''),
         deadlineDate: Value(DateTime.parse(m['deadlineDate'] as String)),
+        hasTime: Value(m['hasTime'] as bool? ?? false),
+        isCompleted: Value(m['isCompleted'] as bool? ?? false),
         createdAt: Value(DateTime.parse(m['createdAt'] as String)),
       );
 

@@ -7,16 +7,18 @@ import '../utils/date_utils.dart';
 class DateChip extends StatelessWidget {
   final DateTime date;
   final bool showRelative;
+  final bool hasTime;
 
   const DateChip({
     super.key,
     required this.date,
     this.showRelative = true,
+    this.hasTime = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final isOverdue = AppDateUtils.isOverdue(date);
+    final isOverdue = AppDateUtils.isOverdue(date, hasTime: hasTime);
     final isToday = AppDateUtils.isToday(date);
     final text = showRelative
         ? AppDateUtils.formatRelative(date)

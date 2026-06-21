@@ -53,9 +53,11 @@ class SecureWorkspacesScreen extends ConsumerWidget {
               ),
             );
           }
-          return ListView(
+          return ListView.builder(
             padding: const EdgeInsets.only(top: 8, bottom: 80),
-            children: workspaces.map((w) {
+            itemCount: workspaces.length,
+            itemBuilder: (context, index) {
+              final w = workspaces[index];
               return FutureBuilder<int>(
                 future: _getProjectCount(ref, w.id),
                 builder: (context, snap) {
@@ -67,7 +69,7 @@ class SecureWorkspacesScreen extends ConsumerWidget {
                   );
                 },
               );
-            }).toList(),
+            },
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

@@ -33,28 +33,30 @@ class TaskList extends ConsumerWidget {
         final pending = tasks.where((t) => t.status == 'pending').toList();
         final completed = tasks.where((t) => t.status == 'completed').toList();
 
-        return ListView(
+        final items = <Widget>[];
+        if (pending.isNotEmpty) {
+          items.add(_sectionHeader(context, 'Pending', pending.length));
+          items.addAll(pending.map((t) => _TaskTile(
+                task: t,
+                onToggle: () => _toggleTask(ref, t),
+                onEdit: () => _editTask(context, ref, t),
+                onDelete: () => _deleteTask(context, ref, t),
+              )));
+        }
+        if (completed.isNotEmpty) {
+          items.add(_sectionHeader(context, 'Completed', completed.length));
+          items.addAll(completed.map((t) => _TaskTile(
+                task: t,
+                onToggle: () => _toggleTask(ref, t),
+                onEdit: () => _editTask(context, ref, t),
+                onDelete: () => _deleteTask(context, ref, t),
+              )));
+        }
+
+        return ListView.builder(
           padding: const EdgeInsets.only(bottom: 80),
-          children: [
-            if (pending.isNotEmpty) ...[
-              _sectionHeader(context, 'Pending', pending.length),
-              ...pending.map((t) => _TaskTile(
-                    task: t,
-                    onToggle: () => _toggleTask(ref, t),
-                    onEdit: () => _editTask(context, ref, t),
-                    onDelete: () => _deleteTask(context, ref, t),
-                  )),
-            ],
-            if (completed.isNotEmpty) ...[
-              _sectionHeader(context, 'Completed', completed.length),
-              ...completed.map((t) => _TaskTile(
-                    task: t,
-                    onToggle: () => _toggleTask(ref, t),
-                    onEdit: () => _editTask(context, ref, t),
-                    onDelete: () => _deleteTask(context, ref, t),
-                  )),
-            ],
-          ],
+          itemCount: items.length,
+          itemBuilder: (context, index) => items[index],
         );
       },
       loading: () => const Center(child: CircularProgressIndicator()),

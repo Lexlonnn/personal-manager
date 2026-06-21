@@ -33,7 +33,9 @@
             </intent-filter>
         </activity>
 
-        <!-- flutter_local_notifications boot receiver -->
+        <!-- flutter_local_notifications receivers -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">

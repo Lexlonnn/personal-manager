@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/home/screens/home_screen.dart';
 import 'features/inbox/screens/inbox_screen.dart';
 import 'features/settings/screens/settings_screen.dart';
+import 'features/vault/screens/vault_screen.dart';
 import 'features/workspaces/screens/workspaces_screen.dart';
 import 'features/onboarding/screens/welcome_screen.dart';
 
@@ -40,6 +41,7 @@ class _AppShellState extends State<AppShell> {
     HomeScreen(),
     InboxScreen(),
     WorkspacesScreen(),
+    VaultScreen(),
     SettingsScreen(),
   ];
 
@@ -61,6 +63,7 @@ class _AppShellState extends State<AppShell> {
         child: BottomNavigationBar(
           currentIndex: _currentIndex,
           onTap: (index) => setState(() => _currentIndex = index),
+          type: BottomNavigationBarType.fixed,
           items: const [
             BottomNavigationBarItem(
               icon: Icon(Icons.home_rounded),
@@ -76,6 +79,11 @@ class _AppShellState extends State<AppShell> {
               icon: Icon(Icons.workspaces_rounded),
               activeIcon: Icon(Icons.workspaces_rounded),
               label: 'Workspaces',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.shield_rounded),
+              activeIcon: Icon(Icons.shield_rounded),
+              label: 'Vault',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.settings_rounded),

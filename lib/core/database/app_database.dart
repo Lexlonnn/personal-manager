@@ -51,6 +51,8 @@ class Deadlines extends Table {
   TextColumn get title => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   DateTimeColumn get deadlineDate => dateTime()();
+  BoolColumn get hasTime => boolean().withDefault(const Constant(false))();
+  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
@@ -69,6 +71,17 @@ class InboxItems extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// VaultItems table — secure storage.
+class VaultItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get type => text()(); // 'password' or 'identity'
+  TextColumn get title => text()(); // "Netflix", "PAN Card"
+  TextColumn get encryptedData1 => text().nullable()(); // Username / ID Number
+  TextColumn get encryptedData2 => text().nullable()(); // Password / ""
+  TextColumn get encryptedNotes => text().nullable()(); // Additional details
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 // ═══════════════════════════════════════════════════════════════════
 //  DATABASE CLASS
 // ═══════════════════════════════════════════════════════════════════
@@ -80,12 +93,33 @@ class InboxItems extends Table {
   Deadlines,
   Notes,
   InboxItems,
+  VaultItems,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 4;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (Migrator m) async {
+        await m.createAll();
+      },
+      onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 2) {
+          await m.addColumn(deadlines, deadlines.hasTime);
+        }
+        if (from < 3) {
+          await m.addColumn(deadlines, deadlines.isCompleted);
+        }
+        if (from < 4) {
+          await m.createTable(vaultItems);
+        }
+      },
+    );
+  }
 
   static QueryExecutor _openConnection() {
     return driftDatabase(name: 'lexlonnn_db');
@@ -200,10 +234,14 @@ class AppDatabase extends _$AppDatabase {
   // ── Deadline Queries ────────────────────────────────────────────
 
   Stream<List<Deadline>> watchDeadlinesByProject(int projectId) =>
-      (select(deadlines)..where((d) => d.projectId.equals(projectId))).watch();
+      (select(deadlines)
+            ..where((d) => d.projectId.equals(projectId) & d.isCompleted.equals(false)))
+          .watch();
 
   Future<List<Deadline>> getDeadlinesByProject(int projectId) =>
-      (select(deadlines)..where((d) => d.projectId.equals(projectId))).get();
+      (select(deadlines)
+            ..where((d) => d.projectId.equals(projectId) & d.isCompleted.equals(false)))
+          .get();
 
   Future<int> insertDeadline(DeadlinesCompanion entry) =>
       into(deadlines).insert(entry);
@@ -214,12 +252,16 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteDeadlineById(int id) =>
       (delete(deadlines)..where((d) => d.id.equals(id))).go();
 
+  Future<void> markDeadlineCompleted(int id) =>
+      (update(deadlines)..where((d) => d.id.equals(id)))
+          .write(const DeadlinesCompanion(isCompleted: Value(true)));
+
   /// Overdue deadlines: deadlineDate < start of today
   Stream<List<Deadline>> watchOverdueDeadlines() {
     final now = DateTime.now();
     final startOfDay = DateTime(now.year, now.month, now.day);
     return (select(deadlines)
-          ..where((d) => d.deadlineDate.isSmallerThanValue(startOfDay))
+          ..where((d) => d.deadlineDate.isSmallerThanValue(startOfDay) & d.isCompleted.equals(false))
           ..orderBy([(d) => OrderingTerm.asc(d.deadlineDate)]))
         .watch();
   }
@@ -232,7 +274,8 @@ class AppDatabase extends _$AppDatabase {
     return (select(deadlines)
           ..where((d) =>
               d.deadlineDate.isBiggerOrEqualValue(startOfDay) &
-              d.deadlineDate.isSmallerOrEqualValue(endOfDay))
+              d.deadlineDate.isSmallerOrEqualValue(endOfDay) &
+              d.isCompleted.equals(false))
           ..orderBy([(d) => OrderingTerm.asc(d.deadlineDate)]))
         .watch();
   }
@@ -242,7 +285,7 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now();
     final endOfDay = DateTime(now.year, now.month, now.day, 23, 59, 59);
     return (select(deadlines)
-          ..where((d) => d.deadlineDate.isBiggerThanValue(endOfDay))
+          ..where((d) => d.deadlineDate.isBiggerThanValue(endOfDay) & d.isCompleted.equals(false))
           ..orderBy([(d) => OrderingTerm.asc(d.deadlineDate)]))
         .watch();
   }
@@ -277,9 +320,32 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteInboxItemById(int id) =>
       (delete(inboxItems)..where((i) => i.id.equals(id))).go();
 
+  // ── Vault Queries ───────────────────────────────────────────────
+
+  Stream<List<VaultItem>> watchAllVaultItems() =>
+      (select(vaultItems)..orderBy([(v) => OrderingTerm.desc(v.createdAt)])).watch();
+
+  Future<int> insertVaultItem(VaultItemsCompanion entry) =>
+      into(vaultItems).insert(entry);
+
+  Future<bool> updateVaultItem(VaultItemsCompanion entry) =>
+      update(vaultItems).replace(VaultItem(
+        id: entry.id.value,
+        type: entry.type.value,
+        title: entry.title.value,
+        encryptedData1: entry.encryptedData1.value,
+        encryptedData2: entry.encryptedData2.value,
+        encryptedNotes: entry.encryptedNotes.value,
+        createdAt: entry.createdAt.value,
+      ));
+
+  Future<int> deleteVaultItemById(int id) =>
+      (delete(vaultItems)..where((v) => v.id.equals(id))).go();
+
   // ── Bulk Operations (for backup/restore) ────────────────────────
 
   Future<void> clearAllData() async {
+    await delete(vaultItems).go();
     await delete(inboxItems).go();
     await delete(notes).go();
     await delete(tasks).go();

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../../core/providers/service_providers.dart';
 import '../../../core/providers/user_provider.dart';
 import '../../../core/theme/app_colors.dart';
@@ -40,6 +42,11 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => _changePin(context, ref),
               ),
               _FingerprintTile(),
+              const SizedBox(height: 8),
+
+              // ── Notifications ──────────────────────────────────
+              const _SectionHeader(title: 'Notifications'),
+              const _NotificationSettingsTile(),
               const SizedBox(height: 8),
 
               // ── Backup ───────────────────────────────────────
@@ -147,14 +154,16 @@ class SettingsScreen extends ConsumerWidget {
     
     if (fingerprintEnabled && biometricAvail) {
       final authenticated = await auth.authenticateWithBiometric();
+      if (!context.mounted) return;
       if (!authenticated) {
-        if (!context.mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Authentication required to export backup')),
         );
         return;
       }
     }
+
+    if (!context.mounted) return;
 
     final backupService = ref.read(backupServiceProvider);
 
@@ -385,12 +394,11 @@ class _FingerprintTileState extends ConsumerState<_FingerprintTile> {
                 final auth = ref.read(authServiceProvider);
                 
                 final authenticated = await auth.authenticateWithBiometric();
+                if (!context.mounted) return;
                 if (!authenticated) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Authentication required to ${value ? "enable" : "disable"} fingerprint')),
-                    );
-                  }
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Authentication required to ${value ? "enable" : "disable"} fingerprint')),
+                  );
                   return;
                 }
                 
@@ -402,6 +410,147 @@ class _FingerprintTileState extends ConsumerState<_FingerprintTile> {
             : null,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
+      ),
+    );
+  }
+}
+
+class _NotificationSettingsTile extends StatefulWidget {
+  const _NotificationSettingsTile();
+
+  @override
+  State<_NotificationSettingsTile> createState() => _NotificationSettingsTileState();
+}
+
+class _NotificationSettingsTileState extends State<_NotificationSettingsTile> {
+  int _earlyDays = 1;
+  int _finalMins = 60;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted) {
+      setState(() {
+        _earlyDays = prefs.getInt('notif_early_reminder_days') ?? 1;
+        _finalMins = prefs.getInt('notif_final_reminder_mins') ?? 60;
+      });
+    }
+  }
+
+  Future<void> _setEarly(int days) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('notif_early_reminder_days', days);
+    if (mounted) setState(() => _earlyDays = days);
+  }
+
+  Future<void> _setFinal(int mins) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('notif_final_reminder_mins', mins);
+    if (mounted) setState(() => _finalMins = mins);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _SettingsDropdownTile<int>(
+          icon: Icons.calendar_today_rounded,
+          title: 'Early Reminder',
+          subtitle: 'Before the deadline',
+          value: _earlyDays,
+          items: const [
+            DropdownMenuItem(value: 1, child: Text('1 Day Before')),
+            DropdownMenuItem(value: 2, child: Text('2 Days Before')),
+            DropdownMenuItem(value: 7, child: Text('1 Week Before')),
+            DropdownMenuItem(value: -1, child: Text('None')),
+          ],
+          onChanged: (v) => _setEarly(v ?? 1),
+        ),
+        _SettingsDropdownTile<int>(
+          icon: Icons.timer_rounded,
+          title: 'Final Reminder',
+          subtitle: 'Unswipeable persistent alert',
+          value: _finalMins,
+          items: const [
+            DropdownMenuItem(value: 15, child: Text('15 Mins Before')),
+            DropdownMenuItem(value: 60, child: Text('1 Hour Before')),
+            DropdownMenuItem(value: 180, child: Text('3 Hours Before')),
+            DropdownMenuItem(value: -1, child: Text('None')),
+          ],
+          onChanged: (v) => _setFinal(v ?? 60),
+        ),
+      ],
+    );
+  }
+}
+
+class _SettingsDropdownTile<T> extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
+
+  const _SettingsDropdownTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.cardSurface,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: ListTile(
+        leading: Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(
+            color: AppColors.primaryAccent.withValues(alpha: 0.15),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: AppColors.primaryAccent, size: 20),
+        ),
+        title: Text(
+          title,
+          style: const TextStyle(
+            color: AppColors.primaryText,
+            fontSize: 14,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+        subtitle: Text(
+          subtitle,
+          style: const TextStyle(color: AppColors.mutedText, fontSize: 12),
+        ),
+        trailing: DropdownButtonHideUnderline(
+          child: DropdownButton<T>(
+            value: value,
+            items: items,
+            onChanged: onChanged,
+            icon: const Icon(Icons.arrow_drop_down_rounded, color: AppColors.mutedText),
+            dropdownColor: AppColors.cardSurface,
+            style: const TextStyle(
+              color: AppColors.primaryAccent,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

@@ -51,6 +51,7 @@ class DeadlineList extends ConsumerWidget {
               deadline: d,
               onEdit: () => _editDeadline(context, ref, d),
               onDelete: () => _deleteDeadline(context, ref, d),
+              onSnooze: () => _snoozeDeadline(context, ref, d),
             );
           },
         );
@@ -86,21 +87,47 @@ class DeadlineList extends ConsumerWidget {
       await db.deleteDeadlineById(deadline.id);
     }
   }
+
+  Future<void> _snoozeDeadline(
+      BuildContext context, WidgetRef ref, Deadline deadline) async {
+    if (!deadline.hasTime) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cannot snooze a deadline without a time.')),
+      );
+      return;
+    }
+
+    final notifService = ref.read(notificationServiceProvider);
+    await notifService.snoozeDeadline(
+      deadlineId: deadline.id,
+      projectName: projectName,
+      deadlineTitle: deadline.title,
+      dueDate: deadline.deadlineDate,
+    );
+
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Snoozed! You will be reminded 5 mins before.')),
+      );
+    }
+  }
 }
 
-class _DeadlineTile extends StatelessWidget {
+class _DeadlineTile extends ConsumerWidget {
   final Deadline deadline;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final VoidCallback onSnooze;
 
   const _DeadlineTile({
     required this.deadline,
     required this.onEdit,
     required this.onDelete,
+    required this.onSnooze,
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       decoration: BoxDecoration(
@@ -111,6 +138,18 @@ class _DeadlineTile extends StatelessWidget {
         color: Colors.transparent,
         child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: AppDateUtils.isOverdue(deadline.deadlineDate, hasTime: deadline.hasTime)
+            ? IconButton(
+                icon: const Icon(Icons.check_circle_outline_rounded,
+                    color: AppColors.mutedText),
+                onPressed: () async {
+                  final db = ref.read(databaseProvider);
+                  final notifService = ref.read(notificationServiceProvider);
+                  await db.markDeadlineCompleted(deadline.id);
+                  await notifService.cancelDeadlineNotifications(deadline.id);
+                },
+              )
+            : const SizedBox(width: 48),
         title: Text(
           deadline.title,
           style: const TextStyle(
@@ -135,18 +174,50 @@ class _DeadlineTile extends StatelessWidget {
               ),
             ],
             const SizedBox(height: 8),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                DateChip(date: deadline.deadlineDate),
-                const SizedBox(width: 8),
+                DateChip(date: deadline.deadlineDate, hasTime: deadline.hasTime),
+                if (deadline.hasTime)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: AppColors.cardSurface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: AppColors.mutedText.withValues(alpha: 0.2),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 14,
+                          color: AppColors.secondaryText,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          AppDateUtils.formatTime(deadline.deadlineDate),
+                          style: const TextStyle(
+                            color: AppColors.secondaryText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 Text(
                   AppDateUtils.daysRemainingText(deadline.deadlineDate),
                   style: TextStyle(
-                    color: AppDateUtils.isOverdue(deadline.deadlineDate)
+                    color: AppDateUtils.isOverdue(deadline.deadlineDate, hasTime: deadline.hasTime)
                         ? AppColors.error
-                        : AppColors.mutedText,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
+                        : AppColors.primaryAccent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
@@ -159,9 +230,12 @@ class _DeadlineTile extends StatelessWidget {
           onSelected: (v) {
             if (v == 'edit') onEdit();
             if (v == 'delete') onDelete();
+            if (v == 'snooze') onSnooze();
           },
           itemBuilder: (_) => [
             const PopupMenuItem(value: 'edit', child: Text('Edit')),
+            if (deadline.hasTime)
+              const PopupMenuItem(value: 'snooze', child: Text('Remind 5m before')),
             const PopupMenuItem(value: 'delete', child: Text('Delete')),
           ],
         ),
@@ -195,6 +269,7 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
   DateTime? _dueDate;
 
   bool get isEditing => widget.deadline != null;
+  bool _hasTime = false;
 
   @override
   void initState() {
@@ -204,6 +279,7 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
     _descController =
         TextEditingController(text: widget.deadline?.description ?? '');
     _dueDate = widget.deadline?.deadlineDate;
+    _hasTime = widget.deadline?.hasTime ?? false;
   }
 
   @override
@@ -232,7 +308,65 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
         );
       },
     );
-    if (date != null) setState(() => _dueDate = date);
+    if (date != null) {
+      setState(() {
+        if (_dueDate != null) {
+          _dueDate = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            _dueDate!.hour,
+            _dueDate!.minute,
+          );
+        } else {
+          _dueDate = date;
+        }
+      });
+    }
+  }
+
+  Future<void> _pickTime() async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: _dueDate != null
+          ? TimeOfDay.fromDateTime(_dueDate!)
+          : TimeOfDay.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.dark(
+              primary: AppColors.primaryAccent,
+              surface: AppColors.secondarySurface,
+              onSurface: AppColors.primaryText,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (time != null) {
+      setState(() {
+        if (_dueDate != null) {
+          _dueDate = DateTime(
+            _dueDate!.year,
+            _dueDate!.month,
+            _dueDate!.day,
+            time.hour,
+            time.minute,
+          );
+        } else {
+          final now = DateTime.now().add(const Duration(days: 1));
+          _dueDate = DateTime(
+            now.year,
+            now.month,
+            now.day,
+            time.hour,
+            time.minute,
+          );
+        }
+        _hasTime = true;
+      });
+    }
   }
 
   Future<void> _save() async {
@@ -254,6 +388,7 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
           title: Value(_titleController.text.trim()),
           description: Value(_descController.text.trim()),
           deadlineDate: Value(_dueDate!),
+          hasTime: Value(_hasTime),
         ),
       );
       await notifService.scheduleDeadlineNotifications(
@@ -261,6 +396,7 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
         projectName: widget.projectName,
         deadlineTitle: _titleController.text.trim(),
         dueDate: _dueDate!,
+        hasTime: _hasTime,
       );
     } else {
       final id = await db.insertDeadline(DeadlinesCompanion(
@@ -268,12 +404,14 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
         title: Value(_titleController.text.trim()),
         description: Value(_descController.text.trim()),
         deadlineDate: Value(_dueDate!),
+        hasTime: Value(_hasTime),
       ));
       await notifService.scheduleDeadlineNotifications(
         deadlineId: id,
         projectName: widget.projectName,
         deadlineTitle: _titleController.text.trim(),
         dueDate: _dueDate!,
+        hasTime: _hasTime,
       );
     }
 
@@ -319,36 +457,75 @@ class _DeadlineFormState extends ConsumerState<DeadlineForm> {
               textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: 16),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                width: double.infinity,
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                decoration: BoxDecoration(
-                  color: AppColors.cardSurface,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.event_rounded,
-                        size: 20, color: AppColors.mutedText),
-                    const SizedBox(width: 12),
-                    Text(
-                      _dueDate != null
-                          ? AppDateUtils.formatFull(_dueDate!)
-                          : 'Select due date *',
-                      style: TextStyle(
-                        color: _dueDate != null
-                            ? AppColors.primaryText
-                            : AppColors.mutedText,
-                        fontSize: 14,
+            Row(
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: InkWell(
+                    onTap: _pickDate,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.event_rounded, size: 20, color: AppColors.mutedText),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _dueDate != null ? AppDateUtils.formatFull(_dueDate!) : 'Date *',
+                              style: TextStyle(
+                                color: _dueDate != null ? AppColors.primaryText : AppColors.mutedText,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Expanded(
+                  flex: 2,
+                  child: InkWell(
+                    onTap: _pickTime,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardSurface,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.access_time_rounded, size: 20, color: AppColors.mutedText),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              _hasTime && _dueDate != null ? AppDateUtils.formatTime(_dueDate!) : 'Time',
+                              style: TextStyle(
+                                color: _hasTime ? AppColors.primaryText : AppColors.mutedText,
+                                fontSize: 14,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (_hasTime)
+                            GestureDetector(
+                              onTap: () => setState(() => _hasTime = false),
+                              child: const Icon(Icons.close_rounded, size: 16, color: AppColors.mutedText),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
             SizedBox(

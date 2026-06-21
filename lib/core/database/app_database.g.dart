@@ -1600,6 +1600,36 @@ class $DeadlinesTable extends Deadlines
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _hasTimeMeta = const VerificationMeta(
+    'hasTime',
+  );
+  @override
+  late final GeneratedColumn<bool> hasTime = GeneratedColumn<bool>(
+    'has_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_time" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isCompletedMeta = const VerificationMeta(
+    'isCompleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isCompleted = GeneratedColumn<bool>(
+    'is_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1619,6 +1649,8 @@ class $DeadlinesTable extends Deadlines
     title,
     description,
     deadlineDate,
+    hasTime,
+    isCompleted,
     createdAt,
   ];
   @override
@@ -1672,6 +1704,21 @@ class $DeadlinesTable extends Deadlines
     } else if (isInserting) {
       context.missing(_deadlineDateMeta);
     }
+    if (data.containsKey('has_time')) {
+      context.handle(
+        _hasTimeMeta,
+        hasTime.isAcceptableOrUnknown(data['has_time']!, _hasTimeMeta),
+      );
+    }
+    if (data.containsKey('is_completed')) {
+      context.handle(
+        _isCompletedMeta,
+        isCompleted.isAcceptableOrUnknown(
+          data['is_completed']!,
+          _isCompletedMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1707,6 +1754,14 @@ class $DeadlinesTable extends Deadlines
         DriftSqlType.dateTime,
         data['${effectivePrefix}deadline_date'],
       )!,
+      hasTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_time'],
+      )!,
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_completed'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1726,6 +1781,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
   final String title;
   final String description;
   final DateTime deadlineDate;
+  final bool hasTime;
+  final bool isCompleted;
   final DateTime createdAt;
   const Deadline({
     required this.id,
@@ -1733,6 +1790,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
     required this.title,
     required this.description,
     required this.deadlineDate,
+    required this.hasTime,
+    required this.isCompleted,
     required this.createdAt,
   });
   @override
@@ -1743,6 +1802,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
     map['title'] = Variable<String>(title);
     map['description'] = Variable<String>(description);
     map['deadline_date'] = Variable<DateTime>(deadlineDate);
+    map['has_time'] = Variable<bool>(hasTime);
+    map['is_completed'] = Variable<bool>(isCompleted);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
   }
@@ -1754,6 +1815,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
       title: Value(title),
       description: Value(description),
       deadlineDate: Value(deadlineDate),
+      hasTime: Value(hasTime),
+      isCompleted: Value(isCompleted),
       createdAt: Value(createdAt),
     );
   }
@@ -1769,6 +1832,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String>(json['description']),
       deadlineDate: serializer.fromJson<DateTime>(json['deadlineDate']),
+      hasTime: serializer.fromJson<bool>(json['hasTime']),
+      isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
   }
@@ -1781,6 +1846,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String>(description),
       'deadlineDate': serializer.toJson<DateTime>(deadlineDate),
+      'hasTime': serializer.toJson<bool>(hasTime),
+      'isCompleted': serializer.toJson<bool>(isCompleted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
   }
@@ -1791,6 +1858,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
     String? title,
     String? description,
     DateTime? deadlineDate,
+    bool? hasTime,
+    bool? isCompleted,
     DateTime? createdAt,
   }) => Deadline(
     id: id ?? this.id,
@@ -1798,6 +1867,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
     title: title ?? this.title,
     description: description ?? this.description,
     deadlineDate: deadlineDate ?? this.deadlineDate,
+    hasTime: hasTime ?? this.hasTime,
+    isCompleted: isCompleted ?? this.isCompleted,
     createdAt: createdAt ?? this.createdAt,
   );
   Deadline copyWithCompanion(DeadlinesCompanion data) {
@@ -1811,6 +1882,10 @@ class Deadline extends DataClass implements Insertable<Deadline> {
       deadlineDate: data.deadlineDate.present
           ? data.deadlineDate.value
           : this.deadlineDate,
+      hasTime: data.hasTime.present ? data.hasTime.value : this.hasTime,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
     );
   }
@@ -1823,14 +1898,24 @@ class Deadline extends DataClass implements Insertable<Deadline> {
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('deadlineDate: $deadlineDate, ')
+          ..write('hasTime: $hasTime, ')
+          ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, projectId, title, description, deadlineDate, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    projectId,
+    title,
+    description,
+    deadlineDate,
+    hasTime,
+    isCompleted,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1840,6 +1925,8 @@ class Deadline extends DataClass implements Insertable<Deadline> {
           other.title == this.title &&
           other.description == this.description &&
           other.deadlineDate == this.deadlineDate &&
+          other.hasTime == this.hasTime &&
+          other.isCompleted == this.isCompleted &&
           other.createdAt == this.createdAt);
 }
 
@@ -1849,6 +1936,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
   final Value<String> title;
   final Value<String> description;
   final Value<DateTime> deadlineDate;
+  final Value<bool> hasTime;
+  final Value<bool> isCompleted;
   final Value<DateTime> createdAt;
   const DeadlinesCompanion({
     this.id = const Value.absent(),
@@ -1856,6 +1945,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
     this.title = const Value.absent(),
     this.description = const Value.absent(),
     this.deadlineDate = const Value.absent(),
+    this.hasTime = const Value.absent(),
+    this.isCompleted = const Value.absent(),
     this.createdAt = const Value.absent(),
   });
   DeadlinesCompanion.insert({
@@ -1864,6 +1955,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
     required String title,
     this.description = const Value.absent(),
     required DateTime deadlineDate,
+    this.hasTime = const Value.absent(),
+    this.isCompleted = const Value.absent(),
     this.createdAt = const Value.absent(),
   }) : projectId = Value(projectId),
        title = Value(title),
@@ -1874,6 +1967,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
     Expression<String>? title,
     Expression<String>? description,
     Expression<DateTime>? deadlineDate,
+    Expression<bool>? hasTime,
+    Expression<bool>? isCompleted,
     Expression<DateTime>? createdAt,
   }) {
     return RawValuesInsertable({
@@ -1882,6 +1977,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
       if (title != null) 'title': title,
       if (description != null) 'description': description,
       if (deadlineDate != null) 'deadline_date': deadlineDate,
+      if (hasTime != null) 'has_time': hasTime,
+      if (isCompleted != null) 'is_completed': isCompleted,
       if (createdAt != null) 'created_at': createdAt,
     });
   }
@@ -1892,6 +1989,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
     Value<String>? title,
     Value<String>? description,
     Value<DateTime>? deadlineDate,
+    Value<bool>? hasTime,
+    Value<bool>? isCompleted,
     Value<DateTime>? createdAt,
   }) {
     return DeadlinesCompanion(
@@ -1900,6 +1999,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
       title: title ?? this.title,
       description: description ?? this.description,
       deadlineDate: deadlineDate ?? this.deadlineDate,
+      hasTime: hasTime ?? this.hasTime,
+      isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -1922,6 +2023,12 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
     if (deadlineDate.present) {
       map['deadline_date'] = Variable<DateTime>(deadlineDate.value);
     }
+    if (hasTime.present) {
+      map['has_time'] = Variable<bool>(hasTime.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<bool>(isCompleted.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1936,6 +2043,8 @@ class DeadlinesCompanion extends UpdateCompanion<Deadline> {
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('deadlineDate: $deadlineDate, ')
+          ..write('hasTime: $hasTime, ')
+          ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
         .toString();
@@ -2491,6 +2600,478 @@ class InboxItemsCompanion extends UpdateCompanion<InboxItem> {
   }
 }
 
+class $VaultItemsTable extends VaultItems
+    with TableInfo<$VaultItemsTable, VaultItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $VaultItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _encryptedData1Meta = const VerificationMeta(
+    'encryptedData1',
+  );
+  @override
+  late final GeneratedColumn<String> encryptedData1 = GeneratedColumn<String>(
+    'encrypted_data1',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _encryptedData2Meta = const VerificationMeta(
+    'encryptedData2',
+  );
+  @override
+  late final GeneratedColumn<String> encryptedData2 = GeneratedColumn<String>(
+    'encrypted_data2',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _encryptedNotesMeta = const VerificationMeta(
+    'encryptedNotes',
+  );
+  @override
+  late final GeneratedColumn<String> encryptedNotes = GeneratedColumn<String>(
+    'encrypted_notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    type,
+    title,
+    encryptedData1,
+    encryptedData2,
+    encryptedNotes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'vault_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<VaultItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('encrypted_data1')) {
+      context.handle(
+        _encryptedData1Meta,
+        encryptedData1.isAcceptableOrUnknown(
+          data['encrypted_data1']!,
+          _encryptedData1Meta,
+        ),
+      );
+    }
+    if (data.containsKey('encrypted_data2')) {
+      context.handle(
+        _encryptedData2Meta,
+        encryptedData2.isAcceptableOrUnknown(
+          data['encrypted_data2']!,
+          _encryptedData2Meta,
+        ),
+      );
+    }
+    if (data.containsKey('encrypted_notes')) {
+      context.handle(
+        _encryptedNotesMeta,
+        encryptedNotes.isAcceptableOrUnknown(
+          data['encrypted_notes']!,
+          _encryptedNotesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  VaultItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return VaultItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      encryptedData1: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encrypted_data1'],
+      ),
+      encryptedData2: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encrypted_data2'],
+      ),
+      encryptedNotes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}encrypted_notes'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $VaultItemsTable createAlias(String alias) {
+    return $VaultItemsTable(attachedDatabase, alias);
+  }
+}
+
+class VaultItem extends DataClass implements Insertable<VaultItem> {
+  final int id;
+  final String type;
+  final String title;
+  final String? encryptedData1;
+  final String? encryptedData2;
+  final String? encryptedNotes;
+  final DateTime createdAt;
+  const VaultItem({
+    required this.id,
+    required this.type,
+    required this.title,
+    this.encryptedData1,
+    this.encryptedData2,
+    this.encryptedNotes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['type'] = Variable<String>(type);
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || encryptedData1 != null) {
+      map['encrypted_data1'] = Variable<String>(encryptedData1);
+    }
+    if (!nullToAbsent || encryptedData2 != null) {
+      map['encrypted_data2'] = Variable<String>(encryptedData2);
+    }
+    if (!nullToAbsent || encryptedNotes != null) {
+      map['encrypted_notes'] = Variable<String>(encryptedNotes);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  VaultItemsCompanion toCompanion(bool nullToAbsent) {
+    return VaultItemsCompanion(
+      id: Value(id),
+      type: Value(type),
+      title: Value(title),
+      encryptedData1: encryptedData1 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encryptedData1),
+      encryptedData2: encryptedData2 == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encryptedData2),
+      encryptedNotes: encryptedNotes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(encryptedNotes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory VaultItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return VaultItem(
+      id: serializer.fromJson<int>(json['id']),
+      type: serializer.fromJson<String>(json['type']),
+      title: serializer.fromJson<String>(json['title']),
+      encryptedData1: serializer.fromJson<String?>(json['encryptedData1']),
+      encryptedData2: serializer.fromJson<String?>(json['encryptedData2']),
+      encryptedNotes: serializer.fromJson<String?>(json['encryptedNotes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'type': serializer.toJson<String>(type),
+      'title': serializer.toJson<String>(title),
+      'encryptedData1': serializer.toJson<String?>(encryptedData1),
+      'encryptedData2': serializer.toJson<String?>(encryptedData2),
+      'encryptedNotes': serializer.toJson<String?>(encryptedNotes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  VaultItem copyWith({
+    int? id,
+    String? type,
+    String? title,
+    Value<String?> encryptedData1 = const Value.absent(),
+    Value<String?> encryptedData2 = const Value.absent(),
+    Value<String?> encryptedNotes = const Value.absent(),
+    DateTime? createdAt,
+  }) => VaultItem(
+    id: id ?? this.id,
+    type: type ?? this.type,
+    title: title ?? this.title,
+    encryptedData1: encryptedData1.present
+        ? encryptedData1.value
+        : this.encryptedData1,
+    encryptedData2: encryptedData2.present
+        ? encryptedData2.value
+        : this.encryptedData2,
+    encryptedNotes: encryptedNotes.present
+        ? encryptedNotes.value
+        : this.encryptedNotes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  VaultItem copyWithCompanion(VaultItemsCompanion data) {
+    return VaultItem(
+      id: data.id.present ? data.id.value : this.id,
+      type: data.type.present ? data.type.value : this.type,
+      title: data.title.present ? data.title.value : this.title,
+      encryptedData1: data.encryptedData1.present
+          ? data.encryptedData1.value
+          : this.encryptedData1,
+      encryptedData2: data.encryptedData2.present
+          ? data.encryptedData2.value
+          : this.encryptedData2,
+      encryptedNotes: data.encryptedNotes.present
+          ? data.encryptedNotes.value
+          : this.encryptedNotes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultItem(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('encryptedData1: $encryptedData1, ')
+          ..write('encryptedData2: $encryptedData2, ')
+          ..write('encryptedNotes: $encryptedNotes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    type,
+    title,
+    encryptedData1,
+    encryptedData2,
+    encryptedNotes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is VaultItem &&
+          other.id == this.id &&
+          other.type == this.type &&
+          other.title == this.title &&
+          other.encryptedData1 == this.encryptedData1 &&
+          other.encryptedData2 == this.encryptedData2 &&
+          other.encryptedNotes == this.encryptedNotes &&
+          other.createdAt == this.createdAt);
+}
+
+class VaultItemsCompanion extends UpdateCompanion<VaultItem> {
+  final Value<int> id;
+  final Value<String> type;
+  final Value<String> title;
+  final Value<String?> encryptedData1;
+  final Value<String?> encryptedData2;
+  final Value<String?> encryptedNotes;
+  final Value<DateTime> createdAt;
+  const VaultItemsCompanion({
+    this.id = const Value.absent(),
+    this.type = const Value.absent(),
+    this.title = const Value.absent(),
+    this.encryptedData1 = const Value.absent(),
+    this.encryptedData2 = const Value.absent(),
+    this.encryptedNotes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  });
+  VaultItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required String type,
+    required String title,
+    this.encryptedData1 = const Value.absent(),
+    this.encryptedData2 = const Value.absent(),
+    this.encryptedNotes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+  }) : type = Value(type),
+       title = Value(title);
+  static Insertable<VaultItem> custom({
+    Expression<int>? id,
+    Expression<String>? type,
+    Expression<String>? title,
+    Expression<String>? encryptedData1,
+    Expression<String>? encryptedData2,
+    Expression<String>? encryptedNotes,
+    Expression<DateTime>? createdAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (type != null) 'type': type,
+      if (title != null) 'title': title,
+      if (encryptedData1 != null) 'encrypted_data1': encryptedData1,
+      if (encryptedData2 != null) 'encrypted_data2': encryptedData2,
+      if (encryptedNotes != null) 'encrypted_notes': encryptedNotes,
+      if (createdAt != null) 'created_at': createdAt,
+    });
+  }
+
+  VaultItemsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? type,
+    Value<String>? title,
+    Value<String?>? encryptedData1,
+    Value<String?>? encryptedData2,
+    Value<String?>? encryptedNotes,
+    Value<DateTime>? createdAt,
+  }) {
+    return VaultItemsCompanion(
+      id: id ?? this.id,
+      type: type ?? this.type,
+      title: title ?? this.title,
+      encryptedData1: encryptedData1 ?? this.encryptedData1,
+      encryptedData2: encryptedData2 ?? this.encryptedData2,
+      encryptedNotes: encryptedNotes ?? this.encryptedNotes,
+      createdAt: createdAt ?? this.createdAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (encryptedData1.present) {
+      map['encrypted_data1'] = Variable<String>(encryptedData1.value);
+    }
+    if (encryptedData2.present) {
+      map['encrypted_data2'] = Variable<String>(encryptedData2.value);
+    }
+    if (encryptedNotes.present) {
+      map['encrypted_notes'] = Variable<String>(encryptedNotes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('VaultItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('type: $type, ')
+          ..write('title: $title, ')
+          ..write('encryptedData1: $encryptedData1, ')
+          ..write('encryptedData2: $encryptedData2, ')
+          ..write('encryptedNotes: $encryptedNotes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2500,6 +3081,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $DeadlinesTable deadlines = $DeadlinesTable(this);
   late final $NotesTable notes = $NotesTable(this);
   late final $InboxItemsTable inboxItems = $InboxItemsTable(this);
+  late final $VaultItemsTable vaultItems = $VaultItemsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2511,6 +3093,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     deadlines,
     notes,
     inboxItems,
+    vaultItems,
   ];
 }
 
@@ -3924,6 +4507,8 @@ typedef $$DeadlinesTableCreateCompanionBuilder =
       required String title,
       Value<String> description,
       required DateTime deadlineDate,
+      Value<bool> hasTime,
+      Value<bool> isCompleted,
       Value<DateTime> createdAt,
     });
 typedef $$DeadlinesTableUpdateCompanionBuilder =
@@ -3933,6 +4518,8 @@ typedef $$DeadlinesTableUpdateCompanionBuilder =
       Value<String> title,
       Value<String> description,
       Value<DateTime> deadlineDate,
+      Value<bool> hasTime,
+      Value<bool> isCompleted,
       Value<DateTime> createdAt,
     });
 
@@ -3986,6 +4573,16 @@ class $$DeadlinesTableFilterComposer
 
   ColumnFilters<DateTime> get deadlineDate => $composableBuilder(
     column: $table.deadlineDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasTime => $composableBuilder(
+    column: $table.hasTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4047,6 +4644,16 @@ class $$DeadlinesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get hasTime => $composableBuilder(
+    column: $table.hasTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -4098,6 +4705,14 @@ class $$DeadlinesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get deadlineDate => $composableBuilder(
     column: $table.deadlineDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get hasTime =>
+      $composableBuilder(column: $table.hasTime, builder: (column) => column);
+
+  GeneratedColumn<bool> get isCompleted => $composableBuilder(
+    column: $table.isCompleted,
     builder: (column) => column,
   );
 
@@ -4161,6 +4776,8 @@ class $$DeadlinesTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<DateTime> deadlineDate = const Value.absent(),
+                Value<bool> hasTime = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => DeadlinesCompanion(
                 id: id,
@@ -4168,6 +4785,8 @@ class $$DeadlinesTableTableManager
                 title: title,
                 description: description,
                 deadlineDate: deadlineDate,
+                hasTime: hasTime,
+                isCompleted: isCompleted,
                 createdAt: createdAt,
               ),
           createCompanionCallback:
@@ -4177,6 +4796,8 @@ class $$DeadlinesTableTableManager
                 required String title,
                 Value<String> description = const Value.absent(),
                 required DateTime deadlineDate,
+                Value<bool> hasTime = const Value.absent(),
+                Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
               }) => DeadlinesCompanion.insert(
                 id: id,
@@ -4184,6 +4805,8 @@ class $$DeadlinesTableTableManager
                 title: title,
                 description: description,
                 deadlineDate: deadlineDate,
+                hasTime: hasTime,
+                isCompleted: isCompleted,
                 createdAt: createdAt,
               ),
           withReferenceMapper: (p0) => p0
@@ -4695,6 +5318,241 @@ typedef $$InboxItemsTableProcessedTableManager =
       InboxItem,
       PrefetchHooks Function()
     >;
+typedef $$VaultItemsTableCreateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      required String type,
+      required String title,
+      Value<String?> encryptedData1,
+      Value<String?> encryptedData2,
+      Value<String?> encryptedNotes,
+      Value<DateTime> createdAt,
+    });
+typedef $$VaultItemsTableUpdateCompanionBuilder =
+    VaultItemsCompanion Function({
+      Value<int> id,
+      Value<String> type,
+      Value<String> title,
+      Value<String?> encryptedData1,
+      Value<String?> encryptedData2,
+      Value<String?> encryptedNotes,
+      Value<DateTime> createdAt,
+    });
+
+class $$VaultItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get encryptedData1 => $composableBuilder(
+    column: $table.encryptedData1,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get encryptedData2 => $composableBuilder(
+    column: $table.encryptedData2,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get encryptedNotes => $composableBuilder(
+    column: $table.encryptedNotes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$VaultItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get encryptedData1 => $composableBuilder(
+    column: $table.encryptedData1,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get encryptedData2 => $composableBuilder(
+    column: $table.encryptedData2,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get encryptedNotes => $composableBuilder(
+    column: $table.encryptedNotes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$VaultItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $VaultItemsTable> {
+  $$VaultItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get encryptedData1 => $composableBuilder(
+    column: $table.encryptedData1,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get encryptedData2 => $composableBuilder(
+    column: $table.encryptedData2,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get encryptedNotes => $composableBuilder(
+    column: $table.encryptedNotes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$VaultItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $VaultItemsTable,
+          VaultItem,
+          $$VaultItemsTableFilterComposer,
+          $$VaultItemsTableOrderingComposer,
+          $$VaultItemsTableAnnotationComposer,
+          $$VaultItemsTableCreateCompanionBuilder,
+          $$VaultItemsTableUpdateCompanionBuilder,
+          (
+            VaultItem,
+            BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>,
+          ),
+          VaultItem,
+          PrefetchHooks Function()
+        > {
+  $$VaultItemsTableTableManager(_$AppDatabase db, $VaultItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$VaultItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$VaultItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$VaultItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> encryptedData1 = const Value.absent(),
+                Value<String?> encryptedData2 = const Value.absent(),
+                Value<String?> encryptedNotes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => VaultItemsCompanion(
+                id: id,
+                type: type,
+                title: title,
+                encryptedData1: encryptedData1,
+                encryptedData2: encryptedData2,
+                encryptedNotes: encryptedNotes,
+                createdAt: createdAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String type,
+                required String title,
+                Value<String?> encryptedData1 = const Value.absent(),
+                Value<String?> encryptedData2 = const Value.absent(),
+                Value<String?> encryptedNotes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+              }) => VaultItemsCompanion.insert(
+                id: id,
+                type: type,
+                title: title,
+                encryptedData1: encryptedData1,
+                encryptedData2: encryptedData2,
+                encryptedNotes: encryptedNotes,
+                createdAt: createdAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$VaultItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $VaultItemsTable,
+      VaultItem,
+      $$VaultItemsTableFilterComposer,
+      $$VaultItemsTableOrderingComposer,
+      $$VaultItemsTableAnnotationComposer,
+      $$VaultItemsTableCreateCompanionBuilder,
+      $$VaultItemsTableUpdateCompanionBuilder,
+      (VaultItem, BaseReferences<_$AppDatabase, $VaultItemsTable, VaultItem>),
+      VaultItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4711,4 +5569,6 @@ class $AppDatabaseManager {
       $$NotesTableTableManager(_db, _db.notes);
   $$InboxItemsTableTableManager get inboxItems =>
       $$InboxItemsTableTableManager(_db, _db.inboxItems);
+  $$VaultItemsTableTableManager get vaultItems =>
+      $$VaultItemsTableTableManager(_db, _db.vaultItems);
 }

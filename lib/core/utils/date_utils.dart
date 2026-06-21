@@ -37,11 +37,15 @@ class AppDateUtils {
   static String formatTime(DateTime date) => _timeFormat.format(date);
 
   /// Check if a date is before today (overdue).
-  static bool isOverdue(DateTime date) {
+  static bool isOverdue(DateTime date, {bool hasTime = false}) {
     final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final target = DateTime(date.year, date.month, date.day);
-    return target.isBefore(today);
+    if (hasTime) {
+      return date.isBefore(now);
+    } else {
+      final today = DateTime(now.year, now.month, now.day);
+      final target = DateTime(date.year, date.month, date.day);
+      return target.isBefore(today);
+    }
   }
 
   /// Check if a date is today.
