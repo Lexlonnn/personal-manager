@@ -11,6 +11,10 @@ import '../../projects/providers/project_providers.dart';
 import '../../projects/widgets/project_form.dart';
 import '../../tasks/providers/task_providers.dart';
 import '../../tasks/widgets/task_list.dart';
+import '../widgets/document_list.dart';
+import 'package:file_picker/file_picker.dart';
+import 'dart:io';
+import '../../../core/services/document_service.dart';
 
 /// Project detail screen with Tasks / Deadlines / Notes tabs.
 class ProjectDetailScreen extends ConsumerStatefulWidget {
@@ -99,9 +103,48 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
               NoteList(projectId: widget.projectId),
             ],
           ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => _addForCurrentTab(project),
-            child: const Icon(Icons.add_rounded),
+          floatingActionButton: Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              FloatingActionButton.small(
+                heroTag: 'docs_fab',
+                onPressed: () {
+                  showAppBottomSheet(
+                    context,
+                    builder: (context) => SizedBox(
+                      height: MediaQuery.of(context).size.height * 0.7,
+                      child: Column(
+                        children: [
+                          AppBar(
+                            title: const Text('Documents'),
+                            automaticallyImplyLeading: false,
+                            actions: [
+                              IconButton(
+                                icon: const Icon(Icons.add),
+                                onPressed: () {
+                                  Navigator.pop(context);
+                                  _pickAndAddDocument();
+                                },
+                              )
+                            ],
+                          ),
+                          Expanded(
+                            child: DocumentList(projectId: widget.projectId),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                child: const Icon(Icons.folder),
+              ),
+              const SizedBox(width: 16),
+              FloatingActionButton(
+                heroTag: 'main_fab',
+                onPressed: () => _addForCurrentTab(project),
+                child: const Icon(Icons.add_rounded),
+              ),
+            ],
           ),
         );
       },
@@ -126,6 +169,53 @@ class _ProjectDetailScreenState extends ConsumerState<ProjectDetailScreen>
       case 2:
         showNoteForm(context, widget.projectId);
         break;
+    }
+  }
+
+  Future<void> _pickAndAddDocument() async {
+    try {
+      final result = await FilePicker.pickFiles(allowMultiple: true);
+      if (result != null && result.files.isNotEmpty) {
+        final docService = ref.read(documentServiceProvider);
+        
+        // Ensure user is aware that the file will be linked as a reference
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(result.files.length == 1 ? 'Add Document Reference' : 'Add Document References'),
+            content: Text('This will link the selected ${result.files.length == 1 ? 'file' : 'files'} to your project. Renaming ${result.files.length == 1 ? 'it' : 'them'} here will also rename the actual ${result.files.length == 1 ? 'file' : 'files'} on your device. Continue?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(result.files.length == 1 ? 'Add File Link' : 'Add File Links'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirm == true) {
+          for (final f in result.files) {
+            if (f.path != null) {
+              await docService.addDocument(File(f.path!), widget.projectId);
+            }
+          }
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('${result.files.length} document(s) added successfully')),
+            );
+          }
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error adding document: $e')),
+        );
+      }
     }
   }
 

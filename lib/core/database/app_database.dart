@@ -82,6 +82,15 @@ class VaultItems extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
+/// ProjectDocuments table — files attached to a project.
+class ProjectDocuments extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get projectId => integer().references(Projects, #id)();
+  TextColumn get name => text()();
+  TextColumn get filePath => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+}
+
 // ═══════════════════════════════════════════════════════════════════
 //  DATABASE CLASS
 // ═══════════════════════════════════════════════════════════════════
@@ -94,12 +103,13 @@ class VaultItems extends Table {
   Notes,
   InboxItems,
   VaultItems,
+  ProjectDocuments,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -116,6 +126,9 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 4) {
           await m.createTable(vaultItems);
+        }
+        if (from < 5) {
+          await m.createTable(projectDocuments);
         }
       },
     );
@@ -306,6 +319,21 @@ class AppDatabase extends _$AppDatabase {
   Future<int> deleteNoteById(int id) =>
       (delete(notes)..where((n) => n.id.equals(id))).go();
 
+  // ── Project Document Queries ──────────────────────────────────────
+
+  Stream<List<ProjectDocument>> watchDocumentsByProject(int projectId) =>
+      (select(projectDocuments)..where((d) => d.projectId.equals(projectId))).watch();
+
+  Future<int> insertProjectDocument(ProjectDocumentsCompanion entry) =>
+      into(projectDocuments).insert(entry);
+
+  Future<void> updateProjectDocument(int id, String newName, String newPath) =>
+      (update(projectDocuments)..where((d) => d.id.equals(id)))
+          .write(ProjectDocumentsCompanion(name: Value(newName), filePath: Value(newPath)));
+
+  Future<int> deleteProjectDocumentById(int id) =>
+      (delete(projectDocuments)..where((d) => d.id.equals(id))).go();
+
   // ── Inbox Queries ───────────────────────────────────────────────
 
   Stream<List<InboxItem>> watchAllInboxItems() =>
@@ -324,6 +352,8 @@ class AppDatabase extends _$AppDatabase {
 
   Stream<List<VaultItem>> watchAllVaultItems() =>
       (select(vaultItems)..orderBy([(v) => OrderingTerm.desc(v.createdAt)])).watch();
+
+  Future<List<VaultItem>> getAllVaultItems() => select(vaultItems).get();
 
   Future<int> insertVaultItem(VaultItemsCompanion entry) =>
       into(vaultItems).insert(entry);
@@ -345,6 +375,7 @@ class AppDatabase extends _$AppDatabase {
   // ── Bulk Operations (for backup/restore) ────────────────────────
 
   Future<void> clearAllData() async {
+    await delete(projectDocuments).go();
     await delete(vaultItems).go();
     await delete(inboxItems).go();
     await delete(notes).go();

@@ -54,6 +54,7 @@ class BackupService {
     final deadlines = await _db.getAllDeadlines();
     final notes = await _db.getAllNotes();
     final inboxItems = await _db.getAllInboxItems();
+    final vaultItems = await _db.getAllVaultItems();
     final prefs = await SharedPreferences.getInstance();
 
     return {
@@ -65,6 +66,7 @@ class BackupService {
       'deadlines': deadlines.map(_deadlineToMap).toList(),
       'notes': notes.map(_noteToMap).toList(),
       'inboxItems': inboxItems.map(_inboxItemToMap).toList(),
+      'vaultItems': vaultItems.map(_vaultItemToMap).toList(),
       'settings': {
         'pinHash': prefs.getString('lexlonnn_pin_hash'),
         'fingerprintEnabled': prefs.getBool('lexlonnn_fingerprint_enabled'),
@@ -139,6 +141,11 @@ class BackupService {
       final inboxItems = data['inboxItems'] as List<dynamic>? ?? [];
       batch.insertAll(
           _db.inboxItems, inboxItems.map((i) => _mapToInboxItemCompanion(i as Map<String, dynamic>)));
+
+      // Restore vault items
+      final vaultItems = data['vaultItems'] as List<dynamic>? ?? [];
+      batch.insertAll(
+          _db.vaultItems, vaultItems.map((v) => _mapToVaultItemCompanion(v as Map<String, dynamic>)));
     });
 
     // Restore settings
@@ -221,6 +228,16 @@ class BackupService {
         'createdAt': i.createdAt.toIso8601String(),
       };
 
+  Map<String, dynamic> _vaultItemToMap(VaultItem v) => {
+        'id': v.id,
+        'type': v.type,
+        'title': v.title,
+        'encryptedData1': v.encryptedData1,
+        'encryptedData2': v.encryptedData2,
+        'encryptedNotes': v.encryptedNotes,
+        'createdAt': v.createdAt.toIso8601String(),
+      };
+
   // ── Deserialization Helpers ────────────────────────────────────
 
   WorkspacesCompanion _mapToWorkspaceCompanion(Map<String, dynamic> m) =>
@@ -292,6 +309,17 @@ class BackupService {
       InboxItemsCompanion(
         id: Value(m['id'] as int),
         content: Value(m['content'] as String),
+        createdAt: Value(DateTime.parse(m['createdAt'] as String)),
+      );
+
+  VaultItemsCompanion _mapToVaultItemCompanion(Map<String, dynamic> m) =>
+      VaultItemsCompanion(
+        id: Value(m['id'] as int),
+        type: Value(m['type'] as String),
+        title: Value(m['title'] as String),
+        encryptedData1: Value(m['encryptedData1'] as String?),
+        encryptedData2: Value(m['encryptedData2'] as String?),
+        encryptedNotes: Value(m['encryptedNotes'] as String?),
         createdAt: Value(DateTime.parse(m['createdAt'] as String)),
       );
 }

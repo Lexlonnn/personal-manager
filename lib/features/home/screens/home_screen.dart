@@ -178,13 +178,21 @@ class _DeadlineCard extends StatelessWidget {
         final ctx = snapshot.data;
         return AppCard(
           onTap: ctx != null
-              ? () => Navigator.push(
+              ? () async {
+                  if (ctx.isSecure) {
+                    final auth = ref.read(authServiceProvider);
+                    final success = await auth.authenticate();
+                    if (!success) return;
+                  }
+                  if (!context.mounted) return;
+                  Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (_) =>
                           ProjectDetailScreen(projectId: deadline.projectId),
                     ),
-                  )
+                  );
+                }
               : null,
           child: Row(
             children: [
@@ -323,9 +331,11 @@ class _DeadlineCard extends StatelessWidget {
       return _DeadlineContext(
         projectName: project.name,
         workspaceName: workspace.name,
+        isSecure: workspace.isSecure,
       );
     } catch (_) {
-      return _DeadlineContext(projectName: 'Unknown', workspaceName: 'Unknown');
+      return _DeadlineContext(
+          projectName: 'Unknown', workspaceName: 'Unknown', isSecure: false);
     }
   }
 }
@@ -333,9 +343,11 @@ class _DeadlineCard extends StatelessWidget {
 class _DeadlineContext {
   final String projectName;
   final String workspaceName;
+  final bool isSecure;
 
   _DeadlineContext({
     required this.projectName,
     required this.workspaceName,
+    required this.isSecure,
   });
 }
